@@ -1,9 +1,15 @@
 # Gobble Run — Turkey Escape
 
+[![make.fun · turkey-run-game-01](https://make.fun/badge/turkey-run-game-01.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![rank](https://make.fun/badge/turkey-run-game-01/ldpapay/turkey-escape-game/rank.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![reward](https://make.fun/badge/turkey-run-game-01/ldpapay/turkey-escape-game/reward.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+
 Thanksgiving dinner is tonight, and you are the main course. A turkey
 escapes the farm, outrunning the farmer while dodging the oven and the
 carving knife, through the farmyard, the barn, and the kitchen, to the
 woods 1000 metres away.
+
+Built for the [make.fun bounty "Make the best turkey escape game"](https://make.fun/bounty/turkey-run-game-01).
 
 ## How to play
 
