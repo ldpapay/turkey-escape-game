@@ -1,8 +1,12 @@
-// Boot and the one loop: input is read ONCE per frame and handed to both
-// the screen handler and the world, the world advances in fixed 1/60 s
-// steps (several in a slow frame, none in a fast one), and the renderer
-// paints what is there. The game moves between six screens: title, play,
-// paused, shop (between stages), caught and escaped.
+// Gobble Run v3 — boot and the one loop: input is read ONCE per frame
+// and handed to both the screen handler and the world, the world advances
+// in fixed 1/60 s steps (several in a slow frame, none in a fast one),
+// and the renderer paints what is there. The game moves between six
+// screens: title, play, paused, shop (between stages), caught and escaped.
+// The title screen picks one of 3 modes (1 Career, 2 Endless, 3 Daily
+// Dash). Hit-stop (game-feel) freezes the simulation for a few frames
+// after a hit while the shake decays in real time, so the freeze never
+// leaves the camera off-centre.
 //
 // ?seed=N fixes the escape. ?shot=start|play|chase|end (with &seed=N)
 // stages that scene instead of running the loop, paints it twice and sets
@@ -10,9 +14,9 @@
 import { BEST_KEY, LIVES, STEP } from './config.js';
 import { createRandom } from './random.js';
 import {
-  createWorld, EVENT_CORN, EVENT_DECISION, EVENT_ESCAPED, EVENT_FEATHER,
-  EVENT_HIT, EVENT_LIGHTNING, EVENT_MEDAL, EVENT_OVER, EVENT_SHIELD,
-  EVENT_SHOP, EVENT_STAGE, EVENT_STORM,
+  createWorld, EVENT_COMBO, EVENT_CORN, EVENT_DECISION, EVENT_ESCAPED,
+  EVENT_FEATHER, EVENT_HIDE, EVENT_HIT, EVENT_LIGHTNING, EVENT_MEDAL,
+  EVENT_OVER, EVENT_SHIELD, EVENT_SHOP, EVENT_STAGE, EVENT_STORM,
 } from './world.js';
 import {
   ACTION_BUY, ACTION_CONFIRM, ACTION_DASH, ACTION_JUMP, ACTION_MUTE,
@@ -25,6 +29,8 @@ import {
   SCREEN_SHOP, SCREEN_TITLE,
 } from './render.js';
 import { stageShot } from './shots.js';
+import { stepFeel } from './feel.js';
+import { modeByKey, MODE_CAREER } from './modes.js';
 
 const MAX_FRAME = 0.25;
 
@@ -68,6 +74,7 @@ function runGame() {
   let screen = SCREEN_TITLE;
   screenName = () => ['title', 'play', 'paused', 'over', 'escaped', 'shop'][screen];
   let best = readBest();
+  let modeId = MODE_CAREER;
   let accumulator = 0;
   let last = performance.now();
   // Movement presses are latched until a fixed step actually runs: at
@@ -82,10 +89,11 @@ function runGame() {
   function startGame() {
     audio.unlock();
     audio.gobble();
-    world.reset();
+    world.reset(modeId);
+    if (modeId === 'daily') world.state.time = 0;
     accumulator = 0;
     screen = SCREEN_PLAY;
-    announce(`Playing. ${LIVES} lives. 8 stages. Escape at 1000 metres.`);
+    announce(`Playing ${world.state.modeName}. ${LIVES} lives. ${world.state.endless ? 'Endless — no finish line.' : `${world.state.escapeMetres} metres to escape.`}`);
   }
 
   function endGame(escaped) {
@@ -99,19 +107,33 @@ function runGame() {
 
   function handleActions(actions) {
     if (actions & ACTION_MUTE) audio.toggleMute();
+    if (screen === SCREEN_TITLE && (actions & ACTION_BUY)) {
+      const mode = modeByKey(input.takeBuyKey());
+      if (mode) {
+        modeId = mode.id;
+        world.state.modeId = mode.id;
+        world.state.modeName = mode.name;
+        announce(`Mode ${mode.name}. ${mode.desc}`);
+      }
+      return;
+    }
     if (screen === SCREEN_SHOP) {
       if (actions & ACTION_BUY) {
         const key = input.takeBuyKey();
         const bought = buyUpgradeByKey(world.state.shop, key, world.state.cornCount);
         if (bought) {
           world.state.cornCount -= bought.cost;
+          if (bought.id === 'secondwind') {
+            world.state.maxLives = Math.max(world.state.maxLives, LIVES + 1);
+            world.state.lives = Math.min(world.state.maxLives, world.state.lives + 1);
+          }
           audio.buy();
           announce(`Bought ${bought.name} for ${bought.cost} corn.`);
         }
       }
       if (actions & ACTION_CONFIRM) {
         screen = SCREEN_PLAY;
-        announce(`Stage ${world.state.stageIndex + 1} of 8. ${world.state.stageName}.`);
+        announce(`Stage ${world.state.stageIndex + 1} of 12. ${world.state.stageName}.`);
       }
       return;
     }
@@ -123,6 +145,8 @@ function runGame() {
   function step(actions) {
     if (screen === SCREEN_TITLE) { world.step(STEP, 0, true); return; }
     if (screen !== SCREEN_PLAY) return;
+    // Hit-stop: while the feel system holds a stop, the simulation waits.
+    if (world.state.feel.hitStop > 0) return;
     const events = world.step(STEP, actions, false);
     if (events & EVENT_OVER) endGame(Boolean(events & EVENT_ESCAPED));
     else if (events & EVENT_HIT) { audio.hit(); announce(world.state.lives === 1 ? 'Hit. 1 life left.' : `Hit. ${world.state.lives} lives left.`); }
@@ -133,14 +157,19 @@ function runGame() {
     else if (events & EVENT_STORM) audio.storm();
     else if (events & EVENT_DECISION) audio.decision();
     else if (events & EVENT_MEDAL) audio.medal();
+    else if (events & EVENT_HIDE) { audio.feather(); announce('Hidden in the haystack!'); }
+    else if (events & EVENT_COMBO) { audio.medal(); announce(`Combo x${world.state.combo.multiplier}!`); }
     else if (events & EVENT_STAGE) { audio.stage(); announce(`${world.state.stageName}. Shop open — spend your corn.`); }
     if ((events & EVENT_STAGE) && (events & EVENT_SHOP) && !world.state.over) screen = SCREEN_SHOP;
   }
 
   function frame(now) {
     requestAnimationFrame(frame);
-    accumulator += Math.min((now - last) / 1000, MAX_FRAME);
+    const realDt = Math.min((now - last) / 1000, MAX_FRAME);
+    accumulator += realDt;
     last = now;
+    // Feel (shake decay, hit-stop, particles) runs in real time.
+    stepFeel(world.state.feel, realDt);
     const actions = input.takeActions() | carriedActions;
     carriedActions = 0;
     handleActions(actions);
@@ -166,7 +195,7 @@ function runGame() {
     if (document.hidden && screen === SCREEN_PLAY) { screen = SCREEN_PAUSED; announce('Paused.'); }
   });
 
-  announce('Gobble Run. Press Space or click to start.');
+  announce('Gobble Run. Press 1, 2 or 3 for a mode, Space or click to start.');
   requestAnimationFrame(frame);
 }
 

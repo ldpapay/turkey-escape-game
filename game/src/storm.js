@@ -16,6 +16,9 @@ export function createStorm() {
     strikeTimer: 0,
     flash: 0,
     survived: false,
+    secondFront: false,
+    secondWarned: false,
+    secondIn: STORM.secondFrontSeconds,
   };
 }
 
@@ -43,14 +46,29 @@ export function stepStorm(storm, dt, random) {
     }
     return null;
   }
+  // Second front at 120 s: faster lightning, stronger gusts.
+  if (!storm.secondFront) {
+    storm.secondIn -= dt;
+    if (storm.secondIn <= STORM.warningSeconds && !storm.secondWarned) {
+      storm.secondWarned = true;
+      return 'warn-second';
+    }
+    if (storm.secondIn <= 0) {
+      storm.secondFront = true;
+      storm.survived = true;
+      return 'second-front';
+    }
+  }
+  const gustMax = storm.secondFront ? STORM.secondGustMax : STORM.gustMax;
+  const lightningEvery = storm.secondFront ? STORM.secondLightningEverySeconds : STORM.lightningEverySeconds;
   storm.gustTimer -= dt;
   if (storm.gustTimer <= 0) {
     storm.gustTimer = STORM.gustEverySeconds;
-    storm.gust = (random() * 2 - 1) * STORM.gustMax;
+    storm.gust = (random() * 2 - 1) * gustMax;
   }
   storm.lightningTimer -= dt;
   if (storm.lightningTimer <= 0) {
-    storm.lightningTimer = STORM.lightningEverySeconds;
+    storm.lightningTimer = lightningEvery;
     storm.strikeX = 160 + random() * 320;
     storm.strikeTimer = 0.7;
     storm.flash = 0.25;
@@ -71,4 +89,7 @@ export function resetStorm(storm) {
   storm.strikeTimer = 0;
   storm.flash = 0;
   storm.survived = false;
+  storm.secondFront = false;
+  storm.secondWarned = false;
+  storm.secondIn = STORM.secondFrontSeconds;
 }

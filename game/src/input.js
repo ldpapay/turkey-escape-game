@@ -1,9 +1,10 @@
 // Keyboard and pointer input. Held keys steer nothing here — the turkey
 // runs on its own — so every press is a one-shot action: jump, slide, dash,
 // confirm or pause. Number keys answer the farmer's decision (1 shelter,
-// 2 press on) and buy upgrades in the shop (1–6). Actions are queued as
-// bit flags and taken once by the loop, so a press between two frames is
-// never lost and never counted twice.
+// 2 press on), pick a mode on the title screen (1 career, 2 endless,
+// 3 daily dash) and buy upgrades in the shop (1–9, 0, Q, E for 12 refits).
+// H hides in a haystack. Actions are queued as bit flags and taken once by
+// the loop, so a press between two frames is never lost and never counted twice.
 export const ACTION_JUMP = 1;
 export const ACTION_SLIDE = 2;
 export const ACTION_DASH = 4;
@@ -13,6 +14,7 @@ export const ACTION_MUTE = 32;
 export const ACTION_SHELTER = 64;
 export const ACTION_PRESSON = 128;
 export const ACTION_BUY = 256;
+export const ACTION_HIDE = 512;
 
 const JUMP = new Set(['Space', 'ArrowUp', 'KeyW']);
 const SLIDE = new Set(['ArrowDown', 'KeyS']);
@@ -39,6 +41,13 @@ export function createInput(target) {
     else if (event.code === 'Digit4') { actions |= ACTION_BUY; buyKey = '4'; }
     else if (event.code === 'Digit5') { actions |= ACTION_BUY; buyKey = '5'; }
     else if (event.code === 'Digit6') { actions |= ACTION_BUY; buyKey = '6'; }
+    else if (event.code === 'Digit7') { actions |= ACTION_BUY; buyKey = '7'; }
+    else if (event.code === 'Digit8') { actions |= ACTION_BUY; buyKey = '8'; }
+    else if (event.code === 'Digit9') { actions |= ACTION_BUY; buyKey = '9'; }
+    else if (event.code === 'Digit0') { actions |= ACTION_BUY; buyKey = '0'; }
+    else if (event.code === 'KeyQ') { actions |= ACTION_BUY; buyKey = 'q'; }
+    else if (event.code === 'KeyE') { actions |= ACTION_BUY; buyKey = 'e'; }
+    else if (event.code === 'KeyH') { actions |= ACTION_HIDE; }
     else return;
     event.preventDefault();
   });
