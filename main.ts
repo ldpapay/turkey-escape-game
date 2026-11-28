@@ -17,6 +17,26 @@ import { buildDossier } from './vendor/makefun-game.ts';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Gobble Run v2 hands in 4 screenshots and 12 one-job game modules. Refuse
+// to write a half-finished dossier instead of silently shipping one: the
+// game entry point and every screenshot the dossier lists must be present
+// before anything is copied, so a missing file fails this run loudly here
+// rather than failing the gate later with a confusing dossier mismatch.
+const gameIndex = join(here, 'game', 'index.html');
+if (!existsSync(gameIndex)) {
+  throw new Error(`Gobble Run v2: missing game entry point: ${gameIndex}`);
+}
+const shotDir = join(here, 'screenshots');
+if (!existsSync(shotDir)) {
+  throw new Error(`Gobble Run v2: missing screenshots folder: ${shotDir}`);
+}
+const shotNames = ['1-start.jpg', '2-play.jpg', '3-chase.jpg', '4-end.jpg'];
+for (const shot of shotNames) {
+  if (!existsSync(join(shotDir, shot))) {
+    throw new Error(`Gobble Run v2: missing screenshot: ${shot}`);
+  }
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
