@@ -1,13 +1,18 @@
 // Keyboard and pointer input. Held keys steer nothing here — the turkey
 // runs on its own — so every press is a one-shot action: jump, slide, dash,
-// confirm or pause. Actions are queued as bit flags and taken once by the
-// loop, so a press between two frames is never lost and never counted twice.
+// confirm or pause. Number keys answer the farmer's decision (1 shelter,
+// 2 press on) and buy upgrades in the shop (1–6). Actions are queued as
+// bit flags and taken once by the loop, so a press between two frames is
+// never lost and never counted twice.
 export const ACTION_JUMP = 1;
 export const ACTION_SLIDE = 2;
 export const ACTION_DASH = 4;
 export const ACTION_CONFIRM = 8;
 export const ACTION_PAUSE = 16;
 export const ACTION_MUTE = 32;
+export const ACTION_SHELTER = 64;
+export const ACTION_PRESSON = 128;
+export const ACTION_BUY = 256;
 
 const JUMP = new Set(['Space', 'ArrowUp', 'KeyW']);
 const SLIDE = new Set(['ArrowDown', 'KeyS']);
@@ -18,6 +23,7 @@ const MUTE = new Set(['KeyM']);
 
 export function createInput(target) {
   let actions = 0;
+  let buyKey = '';
 
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
@@ -27,6 +33,12 @@ export function createInput(target) {
     else if (CONFIRM.has(event.code)) actions |= ACTION_CONFIRM;
     else if (PAUSE.has(event.code)) actions |= ACTION_PAUSE;
     else if (MUTE.has(event.code)) actions |= ACTION_MUTE;
+    else if (event.code === 'Digit1') { actions |= ACTION_SHELTER | ACTION_BUY; buyKey = '1'; }
+    else if (event.code === 'Digit2') { actions |= ACTION_PRESSON | ACTION_BUY; buyKey = '2'; }
+    else if (event.code === 'Digit3') { actions |= ACTION_BUY; buyKey = '3'; }
+    else if (event.code === 'Digit4') { actions |= ACTION_BUY; buyKey = '4'; }
+    else if (event.code === 'Digit5') { actions |= ACTION_BUY; buyKey = '5'; }
+    else if (event.code === 'Digit6') { actions |= ACTION_BUY; buyKey = '6'; }
     else return;
     event.preventDefault();
   });
@@ -43,6 +55,12 @@ export function createInput(target) {
       const taken = actions;
       actions = 0;
       return taken;
+    },
+    /** The number key pressed with the last ACTION_BUY, or ''. */
+    takeBuyKey() {
+      const key = buyKey;
+      buyKey = '';
+      return key;
     },
   };
 }

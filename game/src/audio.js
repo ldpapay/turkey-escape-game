@@ -110,6 +110,23 @@ export function createAudio() {
       tone(659, 659, 0.12, 'triangle', 0.16, 0.11);
       tone(784, 784, 0.22, 'triangle', 0.18, 0.22);
     },
+    storm() {
+      noise(0.5, 0.25, 0, 400);
+      tone(120, 40, 0.4, 'sawtooth', 0.14);
+    },
+    medal() {
+      tone(880, 880, 0.1, 'triangle', 0.14);
+      tone(1175, 1175, 0.14, 'triangle', 0.14, 0.09);
+      tone(1568, 1568, 0.2, 'triangle', 0.14, 0.18);
+    },
+    buy() {
+      tone(660, 990, 0.1, 'sine', 0.16);
+      tone(990, 1320, 0.12, 'sine', 0.14, 0.08);
+    },
+    decision() {
+      tone(440, 440, 0.12, 'square', 0.1);
+      tone(554, 554, 0.12, 'square', 0.1, 0.11);
+    },
     escaped() {
       const notes = [523, 659, 784, 1047, 784, 1047];
       notes.forEach((note, i) => tone(note, note, 0.18, 'triangle', 0.16, i * 0.13));
